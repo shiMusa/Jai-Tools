@@ -2,6 +2,7 @@
 #import "Math";
 #import "Basic";
 #import,file "array.jai";
+#import "Sort";
 
 array_round_to :: (x: [$N]$T, $type: Type) -> [N]type {
     res : [N]type = ---;
@@ -95,4 +96,43 @@ interpolate_linear :: (x: []$X, y: []$Y, at: []float) -> []float {
     }
 
     return res;
+}
+
+
+Stats :: struct(T: Type) {
+    min: T;
+    max: T;
+    avg: T;
+    std: T;
+    med: T;
+}
+stats :: (x: []$T, $larger_than : (T,T) -> $R, $calc_median:=true) -> Stats(T) {
+    res: Stats(T);
+    res.min = x[0];
+    res.max = x[0];
+    res.avg = 0;
+    for x {
+        if !larger_than(it, res.min) then res.min = it;
+        if  larger_than(it, res.max) then res.max = it;
+        res.avg += it;
+    }
+    res.avg /= x.count;
+    for x {
+        res.std += (it - res.avg)*(it - res.avg);
+    }
+    res.std = sqrt(res.std/(x.count-1));
+
+    #if calc_median {
+        tmp := array_copy(x);
+        defer array_free(tmp);
+        quick_sort(tmp, larger_than);
+        res.med = tmp[tmp.count/2];
+    }
+
+    return res;
+}
+
+stats :: (x: []$F, $calc_median:=true) -> Stats(F) {
+    larger_than :: (a: F, b: F) -> int { return ifx a > b then 1 else 0; }
+    return stats(x, larger_than, calc_median);
 }

@@ -2,6 +2,7 @@
 #import "Basic";
 #import "Hash_Table";
 #import "Math";
+#import "Sort";
 #import,file "array.jai";
 
 #scope_file
@@ -77,8 +78,16 @@ perf_report :: () -> string #expand {
 			print_to_builder(*builder, "    total : % s\n", tot);
 			print_to_builder(*builder, "    avg : % s +- % s\n", avg, err);
 			print_to_builder(*builder, "    min : % s, max : % s\n", mi, ma);
+
+			value_of :: inline (a: float64) -> float64 {
+				return a;
+			}
+			quick_sort(value, value_of);
+
+			median := value[value.count/2];
+			print_to_builder(*builder, "    median : % s\n", median);
 		}
 
 		return builder_to_string(*builder);
-	} else return "Perf not activated";
+	} else return "";
 }
