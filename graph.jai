@@ -3,12 +3,13 @@
 #import,file "array.jai";
 #import,file "println.jai";
 #import,file "console.jai";
+#import,file "bitfield.jai";
 
 
 
 
 print_graph :: (graph: [][]int, $with_layers:=false) {
-    Debug(true);
+    Debug(false);
     N := graph.count;
     debugln("N = %", N);
     debugln(graph);
@@ -48,6 +49,8 @@ print_graph :: (graph: [][]int, $with_layers:=false) {
     TR :: 1 << 2;
     LD :: 1 << 3;
 
+    debugln("wires: %", wires);
+
     for node, i: graph {
         for dep: node {
             if dep > i {
@@ -68,7 +71,7 @@ print_graph :: (graph: [][]int, $with_layers:=false) {
                 case LR;           return "──";
                 case TD;           return " │";
                 case LD;           return "─╮"; // "─┐";
-                case LR | TD;      return "╴│";
+                case LR | TD;      return "─│";
                 case LR | LD;      return "─┬";
                 case TD | LD;      return "─┤";
                 case LR | TD | LD; return "─┤";
@@ -78,7 +81,7 @@ print_graph :: (graph: [][]int, $with_layers:=false) {
                 case LR;           return "──";
                 case TD;           return "│ ";
                 case TR;           return "╰─"; // "└─";
-                case LR | TD;      return "│╶";
+                case LR | TD;      return "│─";
                 case LR | TR;      return "┴─";
                 case TD | TR;      return "├─";
                 case LR | TD | TR; return "├─";
@@ -99,7 +102,7 @@ print_graph :: (graph: [][]int, $with_layers:=false) {
 }
 
 print_execution_graph_mermaid :: (graph: [][]int) {
-    Debug(true);
+    Debug(false);
     exec_graph := execution_graph(graph);
     flattened := graph_flatten(exec_graph);
     exec_sorted_graph := graph_permute(graph_copy(graph), flattened);
@@ -108,7 +111,7 @@ print_execution_graph_mermaid :: (graph: [][]int) {
     last_layer_index := 0;
     layer_index := 0;
     println("flowchart RL");
-    println("subgraph l0");
+    println("subgraph L0");
     for node, i: exec_sorted_graph {
         if node.count == 0 {
             println(i);
@@ -119,14 +122,14 @@ print_execution_graph_mermaid :: (graph: [][]int) {
             is_initial_layer = false;
             layer_index += 1;
             println("end");
-            println("subgraph l%", layer_index);
+            println("subgraph L%", layer_index);
         }
 
         for dep, j: node {
             if dep > last_layer_index {
                 println("end");
                 layer_index += 1;
-                println("subgraph l%", layer_index);
+                println("subgraph L%", layer_index);
                 last_layer_index = i-1;
                 break;
             }
@@ -135,58 +138,13 @@ print_execution_graph_mermaid :: (graph: [][]int) {
             println("%-->%", i, dep);
     }
     println("end");
-
-    
-    // layers : [..][..]int;
-    // current_layer := array_add(*layers);
-    // last_index := 0;
-    // initial_layer := true;
-    // for node, i: exec_sorted_graph {
-    //     // nodes with no dependencies
-    //     if node.count == 0 {
-    //         array_add(current_layer, cast(int)i);
-    //         last_index = i;
-    //         continue;
-    //     }
-
-    //     // not initial layer anymore, so make new layer
-    //     if initial_layer {
-    //         current_layer = array_add(*layers);
-    //         initial_layer = false;
-    //     }
-
-    //     // check if node only depends on previous layer
-    //     for dep, j: node {
-    //         if dep > last_index { // depends on current layer
-    //             last_index = i;
-    //             current_layer = array_add(*layers);
-    //             array_add(current_layer, i);
-    //             continue i;
-    //         }
-    //     }
-
-    //     array_add(current_layer, i);
-    // }
-    // debugln("%", layers);
-
-    // for layer, i: layers {
-    //     for node, j: layer {
-    //         // print(" (%) ", formatInt(node, minimum_digits=2, padding = #char " "));
-    //         println("%", node);
-    //     }
-    //     if i>0 {
-    //         deps = exec_sorted_graph[i];
-    //         for dep
-    //     }
-    //     print("\n");
-    // }
 }
 
 
 
 
 graph_permute :: (graph: [][]int, order: []int) -> [][]int {
-    assert(graph.count == order.count);
+    assert(graph.count == order.count, "graph dimension % and order dimension % don't match.", graph.count, order.count);
     inv_ord := inverse_permutation(order);
     sorted_graph := array_permute(graph, order);
     for sorted_graph for *dep: it 
@@ -258,7 +216,7 @@ _topo_sort :: (graph: [][]int, index: int, order: *[..]int, visited: []bool) {
 #scope_export
 
 execution_graph :: (dependency_graph: [][]int) -> [][]int {
-    Debug(false);
+    Debug(true);
 
     copy := NewArray(dependency_graph.count, [..]int);
     for *copy {
@@ -277,7 +235,10 @@ execution_graph :: (dependency_graph: [][]int) -> [][]int {
         level : [..]int;
 
         for #v2 <i: 0..copy.count-1 {
-            if collected[i] continue;
+            if collected[i] {
+                debugln("already collected %", i);
+                continue;
+            }
             debugln("i = %", i);
 
             if copy[i].count == 0 {
@@ -286,26 +247,34 @@ execution_graph :: (dependency_graph: [][]int) -> [][]int {
 
                 collected[i] = true;
                 num_collected += 1;
-
-                // for *n, k: copy {
-                //     if k == i continue;
-                //     array_unordered_remove_by_value(n, i);
-                // }
             }
         }
 
         debugln("collected level %", level);
-        for *deps: copy {
-            for coll: level for #v2 <i: 0..deps.count-1 {
-                debugln("checking deps.*[%] = % against %", i, deps.*[i], coll);
-                if deps.*[i] == coll array_ordered_remove_by_index(deps, i);
+
+        // circular dependencies
+        if level.count == 0 {
+
+
+        } else {
+            for *deps: copy {
+                n := deps.count;
+                for #v2 <i: 0..n-1 for coll: level {
+                    debugln("checking deps.*[%] = % against %", i, deps.*[i], coll);
+                    if deps.*[i] == coll {
+                        array_ordered_remove_by_index(deps, i);
+                        n -= 1;
+                        continue i;
+                    }
+                }
             }
         }
 
-        array_add(*res, cast([]int)level);
+        array_add(*res, level);
     }
 
-    return cast,force([][]int)res;
+    rres: [][]int = res;
+    return rres;
 }
 
 
@@ -345,4 +314,34 @@ execution_layers :: (execution_graph: [][]int) -> [][]int {
     res := NewArray(layers.count, []int);
     for layers res[it_index] = cast,force([]int)it;
     return res;
+}
+
+
+
+circular_dependencies :: (graph: [][]int) -> [][]int {
+    Debug(true);
+    N := graph.count;
+    circles : [..][]int;
+
+    visited := NewArray(N, BitField_Heap(ABC=true));
+    for *visited it.* = bitfield_heap(N);
+    defer {
+        for *visited free(it.*);
+        array_free(visited);
+    }
+
+    // set initial nodes
+    for 0..N-1 visited[it][it] = true;
+    debugln("visited: %", visited);
+
+    alive := true;
+    while alive {
+        alive = false;
+
+        for deps: graph for node: deps {
+            // change = visited[node]
+        }
+    }
+
+    return circles;
 }
