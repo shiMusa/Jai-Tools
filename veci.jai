@@ -134,15 +134,15 @@ norm_l :: (v: Vec4, $$l: float) -> float {
 Vec2i :: struct {
     x: s32;
     y: s32;
-#place x;
-    c: s32;
-    r: s32;
-#place x;
-    width: s32;
-    height: s32;
-#place x;  
-    cols: s32;
-    rows: s32;
+    
+    #overlay (x) c: s32;
+    #overlay (y) r: s32;
+    
+    #overlay (x) width: s32;
+    #overlay (y) height: s32;
+    
+    #overlay (x) cols: s32;
+    #overlay (y) rows: s32;
 }
 
 
@@ -214,19 +214,17 @@ Vec4i :: struct {
     y: s32;
     z: s32;
     w: s32;
-#place z;
-    width: s32;
-    height: s32;
-#place z;
-    size: Vec2i;
-#place x;
-    pos: Vec2i;
-#place z;
-    cols: s32;
-    rows : s32;
-#place x;
-    c: s32;
-    r: s32;
+    #overlay (z) width: s32;
+    #overlay (w) height: s32;
+    
+    #overlay (x) pos: Vec2i;
+    #overlay (z) size: Vec2i;
+    
+    #overlay (z) cols: s32;
+    #overlay (w) rows : s32;
+    
+    #overlay (x) c: s32;
+    #overlay (y) r: s32;
 }
 operator + :: inline (a: Vec4i, b: Vec4i) -> Vec4i {
     return Vec4i.{a.x+b.x, a.y+b.y, a.z+b.z, a.w+b.w};

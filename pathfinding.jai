@@ -87,9 +87,9 @@ a_star :: (
 	estimated_total_score : FTable;  // fScore, default int
 
 	larger_than :: inline (a: int, b: int, ets: *FTable) -> bool { 
-		a_ok, av := table_find_new(ets, a);
+		a_ok, av := table_find(ets, a);
 		if !a_ok av = FLOAT32_INFINITY;
-		b_ok, bv := table_find_new(ets, b);
+		b_ok, bv := table_find(ets, b);
 		if !b_ok bv = FLOAT32_INFINITY;
 		return av > bv; 
 	}
@@ -102,11 +102,11 @@ a_star :: (
 		res : [..]int;
 		array_add(*res, `current);
 		
-		ok, prev := table_find_new(*`previous_of, `current);
+		ok, prev := table_find(*`previous_of, `current);
 		while ok {
 			`current = prev;
 			array_add(*res, `current);
-			ok, prev = table_find_new(*`previous_of, `current);
+			ok, prev = table_find(*`previous_of, `current);
 		}
 
 		// reverse such that start is at index 0
@@ -143,14 +143,14 @@ a_star :: (
 		debugln("neighbours: %", neigh);
 
 		for n: neigh {
-			ok, score := table_find_new(*score_until, current);
+			ok, score := table_find(*score_until, current);
 			tentative_score : float;
 			if !ok tentative_score = FLOAT32_INFINITY;
 			else   tentative_score = score + weight(n, current, data);
 
 			debugln("    %: tentative_score = %", n, tentative_score);
 
-			ok, score = table_find_new(*score_until, n);
+			ok, score = table_find(*score_until, n);
 			if !ok score = FLOAT32_INFINITY;
 			
 			debugln("    %: score_until = %", n, score);

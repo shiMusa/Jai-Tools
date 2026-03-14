@@ -6,9 +6,8 @@ vec2d :: #bake_arguments vec2t(T=float64);
 Vec2T :: struct(T: Type) {
 	x: T;
 	y: T;
-#place x;
-	width: T;
-	height: T;
+	#overlay (x) width: T;
+	#overlay (y) height: T;
 }
 vec2t :: (x: $X, y: $Y, $T: Type) -> Vec2T(T) {
 	return .{cast(T)x, cast(T)y};

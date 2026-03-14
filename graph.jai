@@ -234,7 +234,7 @@ execution_graph :: (dependency_graph: [][]int) -> [][]int {
         debugln("collected %", collected);
         level : [..]int;
 
-        for #v2 <i: 0..copy.count-1 {
+        for <i: 0..copy.count-1 {
             if collected[i] {
                 debugln("already collected %", i);
                 continue;
@@ -259,7 +259,7 @@ execution_graph :: (dependency_graph: [][]int) -> [][]int {
         } else {
             for *deps: copy {
                 n := deps.count;
-                for #v2 <i: 0..n-1 for coll: level {
+                for <i: 0..n-1 for coll: level {
                     debugln("checking deps.*[%] = % against %", i, deps.*[i], coll);
                     if deps.*[i] == coll {
                         array_ordered_remove_by_index(deps, i);

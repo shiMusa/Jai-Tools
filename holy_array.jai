@@ -67,7 +67,7 @@ for_expansion :: (arr: $H/HolyArray, body: Code, flags: For_Flags) #expand {
     Debug(false);
     #if flags & For_Flags.REVERSE {
         debugln("reverse");
-        for #v2 <i: 0..H.N-1 {
+        for <i: 0..H.N-1 {
             #if flags & For_Flags.POINTER val, occ := *arr[i];
             else                          val, occ :=  arr[i];
             
@@ -234,7 +234,7 @@ operator *[] :: (arr: *ResizableHolyArray($T,$P,$ABC), index: int) -> *T, bool {
 
 for_expansion :: (arr: ResizableHolyArray($T,$P,$ABC), body: Code, flags: For_Flags) #expand {
     #if flags & For_Flags.REVERSE {
-        for #v2 <i: 0..arr.data.count-2 {
+        for <i: 0..arr.data.count-2 {
             #if flags & For_Flags.POINTER val, occ := *arr[i];
             else                          val, occ :=  arr[i];
             

@@ -3,9 +3,7 @@
 
 SortedArray :: struct(T: Type) {
     array: [..]T;
-#place array;
-    count: s64;
-    data: *void;
+    #overlay (array) count: s64; data: *void;
 }
 
 operator [] :: inline (using sorted_array: SortedArray($T), index: int) -> T {
@@ -71,7 +69,7 @@ insert :: (sorted_array: *SortedArray($T), val: T, $unique:=false) -> index:int,
     Debug(false);
     array := *sorted_array.array;
 
-    debugln("array_insert_sorted: array %, val %, unique %\n", <<array, val, unique);
+    debugln("array_insert_sorted: array %, val %, unique %\n", array.*, val, unique);
 
     if array.count == 0 {
         debugln("empty array, just add first value\n");

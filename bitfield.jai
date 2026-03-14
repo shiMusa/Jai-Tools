@@ -138,12 +138,12 @@ bitfield_pop :: (bf: *ResizableBitField) -> bool {
 bitfield_unordered_remove_at :: (bf: *ResizableBitField, index: int) -> bool {
     Debug(false);
     #if bf.ABC assert(index < bf.count, "Cannot remove bit at index % when only % bits are available.", index, bf.count);
-    val := (<<bf)[index];
-    (<<bf)[index] = (<<bf)[bf.count-1];
-    debugln("retrieving (<<bf)[%] = %", bf.count-1, (<<bf)[bf.count-1]);
+    val := bf.*[index];
+    bf.*[index] = bf.*[bf.count-1];
+    debugln("retrieving (<<bf)[%] = %", bf.count-1, bf.*[bf.count-1]);
     
     if !((bf.count-1) & 31) pop(*bf.bits);
-    else (<<bf)[bf.count-1] = false;
+    else bf.*[bf.count-1] = false;
     
     bf.count -= 1;
     
@@ -219,7 +219,7 @@ operator []= :: (bf: *ResizableBitField, index: int, value: bool) {
 for_expansion :: (bf: ResizableBitField, body: Code, flags: For_Flags) #expand {
     #run assert(flags & For_Flags.POINTER == 0, "ResizableBitField cannot be iterated over by pointer.");
     #if flags & For_Flags.REVERSE {
-        for #v2 <i: 0..bf.N-1 {
+        for <i: 0..bf.N-1 {
             bl, bi := calc_indices(cast(u32)i);
             
             `it_index := i;
@@ -361,7 +361,7 @@ operator []= :: (bf: *BitField_Heap, index: int, value: bool) {
 for_expansion :: (bf: BitField_Heap, body: Code, flags: For_Flags) #expand {
     #run assert(flags & For_Flags.POINTER == 0, "BitField_Heap cannot be iterated over by pointer.");
     #if flags & For_Flags.REVERSE {
-        for #v2 <i: 0..bf.N-1 {
+        for <i: 0..bf.N-1 {
             bl, bi := calc_indices(cast(u32)i);
             
             `it_index := i;
@@ -447,7 +447,7 @@ operator []= :: (bf: *BitField, index: int, value: bool) {
 for_expansion :: (bf: BitField, body: Code, flags: For_Flags) #expand {
     #run assert(flags & For_Flags.POINTER == 0, "BitField cannot be iterated over by pointer.");
     #if flags & For_Flags.REVERSE {
-        for #v2 <i: 0..bf.N-1 {
+        for <i: 0..bf.N-1 {
             bl, bi := calc_indices(cast(u32)i);
             
             `it_index := i;
