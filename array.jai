@@ -7,14 +7,14 @@ NewResizableArray :: (count: s64, $T: Type, $initialized := true, alignment: s32
     return res;
 }
 
-TempNewArray :: (count: s64, $T: Type, $initialized := true, alignment: s32 = -1) -> []T #expand {
+TempNewArray :: (count: s64, $T: Type, $initialized := true, alignment: s32 = -1, caller := #scope_caller) -> []T #expand {
     res := NewArray(count, T, initialized, alignment);
-    `defer array_free(res);
+    defer,scope(caller) array_free(res);
     return res;
 }
-TempNewResizableArray :: (count: s64, $T: Type, $initialized := true, alignment: s32 = -1) -> [..]T #expand {
+TempNewResizableArray :: (count: s64, $T: Type, $initialized := true, alignment: s32 = -1, caller := #scope_caller) -> [..]T #expand {
     res := NewResizableArray(count, T, initialized, alignment);
-    `defer array_free(res);
+    defer,scope(caller) array_free(res);
     return res;
 }
 

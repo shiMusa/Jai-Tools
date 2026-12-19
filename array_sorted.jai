@@ -32,7 +32,7 @@ FindClosest :: enum u8 {
 }
 
 find :: (using sorted_array: SortedArray($T), val: T, $closest:=FindClosest.NONE) -> index: int, found: bool {
-    Debug(false);
+    using Debug(false);
 
     if !array then return -1, false;
 
@@ -66,7 +66,7 @@ find :: (using sorted_array: SortedArray($T), val: T, $closest:=FindClosest.NONE
 }
 
 insert :: (sorted_array: *SortedArray($T), val: T, $unique:=false) -> index:int, new_entry:bool {
-    Debug(false);
+    using Debug(false);
     array := *sorted_array.array;
 
     debugln("array_insert_sorted: array %, val %, unique %\n", array.*, val, unique);

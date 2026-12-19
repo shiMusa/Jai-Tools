@@ -2,7 +2,7 @@
 #import,file "perf.jai";
 
 main :: () {
-	Perf(true);
+	using Perf(true);
 
 	perf_start();
 	perf_end("end");

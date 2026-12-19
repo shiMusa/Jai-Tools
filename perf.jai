@@ -7,43 +7,41 @@
 
 #scope_file
 
-_perf_initialized := false;
 _perf_data : Table(string, [..]float64);
 
 #scope_export
 
 
-Perf :: ($enabled: bool, $id: string = "") #expand {
-	`PERF :: enabled && PERF_MASTER_ENABLED;
-	#if id != "" `PERF_HEAD :: id;
-	else         `PERF_HEAD :: #procedure_name();
+Perf :: ($enabled: bool, $id: string = "", caller := #scope_caller) -> Scope #expand {
+	scope :: #scope_make(null);
+	PERF :: enabled && PERF_MASTER_ENABLED;
+	#if id != "" PERF_HEAD :: id;
+	else         PERF_HEAD :: #procedure_name();
+	#scope_bind(scope)(PERF, PERF_HEAD);
 
-	#if `PERF {
-		`perf_times : [..]Apollo_Time;
-		`defer array_free(perf_times);
+	#if PERF {
+		perf_times : [..]Apollo_Time;
+		#scope_bind(scope)(perf_times);
+		defer,scope(caller) array_free(perf_times);
+	}
+	return,macro_constant scope;
+}
 
-		if !_perf_initialized {
-			init(*_perf_data);
-			_perf_initialized = true;
-		}
+perf_start :: (caller := #scope_caller) #expand {
+	#if caller.PERF {
+		array_add(*caller.perf_times, current_time_monotonic());
 	}
 }
 
-perf_start :: () #expand {
-	#if `PERF {
-		array_add(*`perf_times, current_time_monotonic());
-	}
-}
-
-perf_end :: ($id: string = "") #expand {
-	#if `PERF {
+perf_end :: ($id: string = "", caller := #scope_caller) #expand {
+	#if caller.PERF {
 		now := current_time_monotonic();
-		start := `perf_times[`perf_times.count-1];
-		`perf_times.count -= 1;
+		start := caller.perf_times[caller.perf_times.count-1];
+		caller.perf_times.count -= 1;
 
 		diff := to_float64_seconds(now-start);
 
-		table_id := sprint("%-%", `PERF_HEAD, id);
+		table_id := sprint("%-%", caller.PERF_HEAD, id);
 
 		record := table_find_pointer(*_perf_data, table_id);
 		if record == null {
@@ -56,8 +54,8 @@ perf_end :: ($id: string = "") #expand {
 	}
 }
 
-perf_report :: () -> string #expand {
-	#if `PERF {
+perf_report :: (caller := #scope_caller) -> string #expand {
+	#if caller.PERF {
 		builder : String_Builder;
 
 		for value, key: _perf_data {
@@ -70,7 +68,7 @@ perf_report :: () -> string #expand {
 			avg = tot/value.count;
 
 			for value err += (it - avg)*(it - avg);
-			err = sqrt(err/(value.count-1));
+			if value.count > 1 err = sqrt(err/(value.count-1));
 
 			mi, ma := minmax(value);
 

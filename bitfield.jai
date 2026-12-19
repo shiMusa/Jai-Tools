@@ -108,7 +108,7 @@ resizable_bitfield_set_all :: (using bf: *ResizableBitField, value: bool) {
 }
 
 resizable_bitfield_bitfield_add :: (bf: *ResizableBitField, value: bool) {
-    Debug(false);
+    using Debug(false);
     if !(bf.count & 31) {
         debugln("new bits, % & 31 = %", bf.count, bf.count & 31);
         array_add(*bf.bits, cast(u32)value);
@@ -136,7 +136,7 @@ bitfield_pop :: (bf: *ResizableBitField) -> bool {
     return val;
 }
 bitfield_unordered_remove_at :: (bf: *ResizableBitField, index: int) -> bool {
-    Debug(false);
+    using Debug(false);
     #if bf.ABC assert(index < bf.count, "Cannot remove bit at index % when only % bits are available.", index, bf.count);
     val := bf.*[index];
     bf.*[index] = bf.*[bf.count-1];
@@ -150,7 +150,7 @@ bitfield_unordered_remove_at :: (bf: *ResizableBitField, index: int) -> bool {
     return val;
 }
 bitfield_ordered_remove_at :: (bf: *ResizableBitField, index: int) -> bool {
-    Debug(false);
+    using Debug(false);
     #if bf.ABC assert(index < bf.count, "Cannot remove bit at index % when only % bits are available.", index, bf.count);
     
     val := bf[0][index];
@@ -200,7 +200,7 @@ bitfield_ordered_remove_at :: (bf: *ResizableBitField, index: int) -> bool {
 }
 
 operator [] :: (bf: ResizableBitField, index: int) -> bool {
-    Debug(false);
+    using Debug(false);
     #if bf.ABC assert(index < bf.count, "Cannot access index {} out of bounds where count %.", index, bf.count);
     // if index >= bf.count then return false;
     
@@ -216,25 +216,27 @@ operator []= :: (bf: *ResizableBitField, index: int, value: bool) {
     else          bf.bits[bl] &= ~(cast(u32)1 << bi);
 }
 
-for_expansion :: (bf: ResizableBitField, body: Code, flags: For_Flags) #expand {
+for_expansion :: (bf: ResizableBitField, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     #run assert(flags & For_Flags.POINTER == 0, "ResizableBitField cannot be iterated over by pointer.");
     #if flags & For_Flags.REVERSE {
         for <i: 0..bf.N-1 {
             bl, bi := calc_indices(cast(u32)i);
             
-            `it_index := i;
-            `it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
+            it_index := i;
+            it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
 
-            #insert body;
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) body;
         }
     } else {
         for i: 0..bf.N-1 {
             bl, bi := calc_indices(cast(u32)i);
             
-            `it_index := i;
-            `it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
+            it_index := i;
+            it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
 
-            #insert body;
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) body;
         }
     }
 }
@@ -358,25 +360,27 @@ operator []= :: (bf: *BitField_Heap, index: int, value: bool) {
     else          bf.bits[bl] &= ~(cast(u32)1 << bi);
 }
 
-for_expansion :: (bf: BitField_Heap, body: Code, flags: For_Flags) #expand {
+for_expansion :: (bf: BitField_Heap, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     #run assert(flags & For_Flags.POINTER == 0, "BitField_Heap cannot be iterated over by pointer.");
     #if flags & For_Flags.REVERSE {
         for <i: 0..bf.N-1 {
             bl, bi := calc_indices(cast(u32)i);
             
-            `it_index := i;
-            `it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
+            it_index := i;
+            it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
 
-            #insert body;
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) body;
         }
     } else {
         for i: 0..bf.N-1 {
             bl, bi := calc_indices(cast(u32)i);
             
-            `it_index := i;
-            `it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
+            it_index := i;
+            it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
 
-            #insert body;
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) body;
         }
     }
 }
@@ -444,25 +448,27 @@ operator []= :: (bf: *BitField, index: int, value: bool) {
     else          bf.bits[bl] &= ~(cast(u32)1 << bi);
 }
 
-for_expansion :: (bf: BitField, body: Code, flags: For_Flags) #expand {
+for_expansion :: (bf: BitField, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     #run assert(flags & For_Flags.POINTER == 0, "BitField cannot be iterated over by pointer.");
     #if flags & For_Flags.REVERSE {
         for <i: 0..bf.N-1 {
             bl, bi := calc_indices(cast(u32)i);
             
-            `it_index := i;
-            `it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
+            it_index := i;
+            it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
 
-            #insert body;
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) body;
         }
     } else {
         for i: 0..bf.N-1 {
             bl, bi := calc_indices(cast(u32)i);
             
-            `it_index := i;
-            `it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
+            it_index := i;
+            it := bf.bits[bl] & (cast(u32)1 << bi) > 0;
 
-            #insert body;
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) body;
         }
     }
 }

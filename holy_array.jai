@@ -38,7 +38,7 @@ array_add :: (arr: *$H/HolyArray, value: H.T) -> int {
 }
 
 array_remove_at :: (arr: *$H/HolyArray, index: int) -> H.T {
-    Debug(false);
+    using Debug(false);
     #if arr.ABC assert(index < H.N, "Index % out of range %.\n", index, H.N);
     #if arr.ABC assert(arr.occupied[index], "Cannot remove from unoccupied spot at index %.\n", index);
     res := arr.data[index+1].value;
@@ -63,8 +63,8 @@ operator *[] :: (arr: *$H/HolyArray, index: int) -> *H.Entry, bool {
     return *arr.data[index+1], arr.occupied[index];
 }
 
-for_expansion :: (arr: $H/HolyArray, body: Code, flags: For_Flags) #expand {
-    Debug(false);
+for_expansion :: (arr: $H/HolyArray, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    using Debug(false);
     #if flags & For_Flags.REVERSE {
         debugln("reverse");
         for <i: 0..H.N-1 {
@@ -73,12 +73,12 @@ for_expansion :: (arr: $H/HolyArray, body: Code, flags: For_Flags) #expand {
             
             if !occ continue;
             
-            #if flags & For_Flags.POINTER `it := *val.value;
-            else                          `it :=  val.value;
-            // `it := val.value;
-            `it_index := i;
-            
-            #insert body;
+            #if flags & For_Flags.POINTER it := *val.value;
+            else                          it :=  val.value;
+            it_index := i;
+
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) body;
         }
     } else {
         debugln("forward");
@@ -89,18 +89,18 @@ for_expansion :: (arr: $H/HolyArray, body: Code, flags: For_Flags) #expand {
             
             if !occ continue;
             
-            #if flags & For_Flags.POINTER `it := *val.value;
-            else                          `it := val.value;
-            // `it := val.value;
-            `it_index := i;
-            
-            #insert body;
+            #if flags & For_Flags.POINTER it := *val.value;
+            else                          it := val.value;
+            it_index := i;
+
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) body;
         }
     }
 }
 
 debug_print :: (arr: $H/HolyArray) {
-    Debug(false);
+    using Debug(false);
     print("HolyArray(%, %)\n", H.T, H.N);
     
     for i: 0..H.N {
@@ -180,14 +180,14 @@ NewResizableHolyArray :: ($T: Type, $P:=u32, $ABC:=true) -> ResizableHolyArray(T
 }
 
 array_add :: (arr: *ResizableHolyArray($T,$P,$ABC), value: T) -> int {
-    Debug(false);
+    using Debug(false);
 
     if arr.data[0].next_free == cast(P)arr.data.count {
         debugln("No hole, so need to append to the end.");
         // There is no hole in the array and so we have to append the new value to the end
         index := arr.data.count;
 
-        array_add(*arr.data, arr.Entry.{value=value});
+        array_add(*arr.data).value = value;
         bitfield_add(*arr.occupied, true);
 
         arr.data[0].next_free = cast(P)arr.data.count;
@@ -209,7 +209,7 @@ array_add :: (arr: *ResizableHolyArray($T,$P,$ABC), value: T) -> int {
 }
 
 array_remove_at :: (arr: *ResizableHolyArray($T,$P,$ABC), index: int) -> T {
-    Debug(false);
+    using Debug(false);
     #if ABC assert(index < arr.data.count-1, "Cannot remove element at index % from an array of length %.", index, arr.data.count-1);
     res := arr.data[index+1].value;
     arr.data[index+1].next_free = arr.data[0].next_free;
@@ -232,7 +232,7 @@ operator *[] :: (arr: *ResizableHolyArray($T,$P,$ABC), index: int) -> *T, bool {
     return *arr.data[index+1].value, arr.occupied[index+1];
 }
 
-for_expansion :: (arr: ResizableHolyArray($T,$P,$ABC), body: Code, flags: For_Flags) #expand {
+for_expansion :: (arr: ResizableHolyArray($T,$P,$ABC), body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     #if flags & For_Flags.REVERSE {
         for <i: 0..arr.data.count-2 {
             #if flags & For_Flags.POINTER val, occ := *arr[i];
@@ -240,10 +240,11 @@ for_expansion :: (arr: ResizableHolyArray($T,$P,$ABC), body: Code, flags: For_Fl
             
             if !occ continue;
             
-            `it := val;
-            `it_index := i;
+            it := val;
+            it_index := i;
 
-            #insert body;
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) body;
         }
     } else {
         for i: 0..arr.data.count-2 {
@@ -252,16 +253,17 @@ for_expansion :: (arr: ResizableHolyArray($T,$P,$ABC), body: Code, flags: For_Fl
             
             if !occ continue;
             
-            `it := val;
-            `it_index := i;
+            it := val;
+            it_index := i;
 
-            #insert body;
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) body;
         }   
     }
 }
 
 debug_print :: (arr: ResizableHolyArray($T,$P,$ABC)) {
-    Debug(false);
+    using Debug(false);
     print("ResizableHolyArray(%)\n", T);
     
     for i: 0..arr.data.count-1 {

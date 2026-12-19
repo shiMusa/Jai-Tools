@@ -11,7 +11,7 @@ array_round_to :: (x: [$N]$T, $type: Type) -> [N]type {
 }
 
 round_to :: inline (x: $T, $type: Type) -> type {
-    Debug(false);
+    using Debug(false);
     // return cast(type)Math.round(x);
     res : type = ---;
     if x >= 0

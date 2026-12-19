@@ -23,8 +23,8 @@ operator *[] :: (heap: *MMH, index: u64) -> *heap.T {
 
 #scope_file
 
-Check :: (i: u64) #expand {
-	#if !RELEASE assert(cast(u64, `heap.items.count) > i, "index % out of range < %.", i, `heap.items.count);
+Check :: (i: u64, caller := #scope_caller) #expand {
+	#if !RELEASE assert(cast(u64, caller.heap.items.count) > i, "index % out of range < %.", i, caller.heap.items.count);
 }
 
 
@@ -40,19 +40,19 @@ right :: (i: u64) -> u64 #expand {
 	return 2*i+2;
 }
 
-swap :: inline (i: u64, j: u64) #expand {
-	Debug(false && !RELEASE);
-	#if !RELEASE heap := `heap;
+swap :: inline (i: u64, j: u64, caller := #scope_caller) #expand {
+	using Debug(false && !RELEASE);
+	#if !RELEASE heap := caller.heap;
 	Check(i); Check(j);
 	debugln("swapping % & %", i, j);
 	
-	tmp := `heap[i];
-	`heap[i] = `heap[j];
-	`heap[j] = tmp;
+	tmp := caller.heap[i];
+	caller.heap[i] = caller.heap[j];
+	caller.heap[j] = tmp;
 	
 	#if DEBUG {
 		debugln("after swapping:");
-		for `heap.items debugln("%: %", it_index, it);
+		for caller.heap.items debugln("%: %", it_index, it);
 	}
 }
 
@@ -123,7 +123,7 @@ smallest_child_or_grandchild :: (heap: MMH($T, $larger_than), i: u64) -> u64, bo
 }
 
 largest_child_or_grandchild :: (heap: MMH($T, $larger_than), i: u64) -> u64, bool {
-	Debug(false && !RELEASE);
+	using Debug(false && !RELEASE);
 	Check(i);
 	index := NO_CHILDREN;
 	is_child := true;
@@ -155,7 +155,7 @@ largest_child_or_grandchild :: (heap: MMH($T, $larger_than), i: u64) -> u64, boo
 }
 
 push_down :: (heap: MMH($T, $larger_than), index: u64) {
-	Debug(false && !RELEASE);
+	using Debug(false && !RELEASE);
 	Check(index);
 	m := index;
 
@@ -192,7 +192,7 @@ push_down :: (heap: MMH($T, $larger_than), index: u64) {
 
 
 push_up_min :: (heap: MMH($T, $larger_than), index: u64) {
-	Debug(false && !RELEASE);
+	using Debug(false && !RELEASE);
 	Check(index);
 	i := index;
 	gp := parent(parent(i));
@@ -204,7 +204,7 @@ push_up_min :: (heap: MMH($T, $larger_than), index: u64) {
 	}
 }
 push_up_max :: (heap: MMH($T, $larger_than), index: u64) {
-	Debug(false && !RELEASE);
+	using Debug(false && !RELEASE);
 	Check(index);
 	i := index;
 	gp := parent(parent(i));
@@ -218,7 +218,7 @@ push_up_max :: (heap: MMH($T, $larger_than), index: u64) {
 }
 
 push_up :: (heap: MMH($T, $larger_than), i: u64) {
-	Debug(false && !RELEASE);
+	using Debug(false && !RELEASE);
 	Check(i);
 	debugln("i = %", i);
 	if i == 0 return;
@@ -255,7 +255,7 @@ mmh_reset_keeping_memory :: (heap: *MMH) {
 }
 
 append :: (heap: *MMH($T, $larger_than), value: T) {
-	Debug(false && !RELEASE);
+	using Debug(false && !RELEASE);
 	index := heap.items.count;
 	array_add(*heap.items, value);
 	debugln("added % @ %", value, index);
@@ -290,7 +290,7 @@ pop_min :: (heap_p: *MMH($T, $larger_than)) -> T {
 }
 
 pop_max :: (heap_p: *MMH($T, $larger_than)) -> T {
-	Debug(false && !RELEASE);
+	using Debug(false && !RELEASE);
 	#if !RELEASE assert(heap_p.items.count > 0, "cannot pop from empty heap.");
 	heap := heap_p.*;
 	n := heap_p.items.count;
@@ -313,14 +313,15 @@ pop_max :: (heap_p: *MMH($T, $larger_than)) -> T {
 }
 
 
-for_expansion :: (mmh: *MMH($T, $larger_than), body: Code, flags: For_Flags) #expand {
+for_expansion :: (mmh: *MMH($T, $larger_than), body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
 	#run assert( (flags & .REVERSE) == 0, "Iteration in reverse is not implemented (yet) for MMH.");
 	
 	i := 0;
 	while mmh.items.count > 0 {
-		`it := pop_min(mmh);
-		`it_index := i;
-		#insert body;
+		it := pop_min(mmh);
+		it_index := i;
+		#scope_bind(iterators)(it, it_index);
+		#insert,scope(body_scope) body;
 		i += 1;
 	}
 }

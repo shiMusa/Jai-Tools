@@ -146,11 +146,12 @@ Vec2i :: struct {
 }
 
 
-for_expansion :: (v: Vec2i, body: Code, flags: For_Flags) #expand {
+for_expansion :: (v: Vec2i, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     for r: 0..v.rows-1 for c: 0..v.cols-1 {
-        `it := Vec2i.{c,r};
-        `it_index := r*v.cols + c;
-        #insert body;
+        it := Vec2i.{c,r};
+        it_index := r*v.cols + c;
+        #scope_bind(iterators)(it, it_index);
+        #insert,scope(body_scope) body;
     }
 }
 

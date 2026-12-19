@@ -77,7 +77,7 @@ a_star :: (
 	$neighbors : (node: int, data: T) -> []int,
 	$reversed := false
 ) -> []int {
-	Debug(false);
+	using Debug(false);
 
 	simple_hash_fct :: inline (n: int) -> u32 { return cast(u32, n); }
 	FTable :: Table(int, float, simple_hash_fct);
@@ -98,15 +98,15 @@ a_star :: (
 	open_set.data = *estimated_total_score;
 	open_set_map : Table(int, Empty, simple_hash_fct);
 
-	reconstruct_path :: () -> []int #expand {
+	reconstruct_path :: (caller := #scope_caller) -> []int #expand {
 		res : [..]int;
-		array_add(*res, `current);
+		array_add(*res, caller.current);
 		
-		ok, prev := table_find(*`previous_of, `current);
+		ok, prev := table_find(*caller.previous_of, caller.current);
 		while ok {
-			`current = prev;
-			array_add(*res, `current);
-			ok, prev = table_find(*`previous_of, `current);
+			caller.current = prev;
+			array_add(*res, caller.current);
+			ok, prev = table_find(*caller.previous_of, caller.current);
 		}
 
 		// reverse such that start is at index 0

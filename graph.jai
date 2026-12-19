@@ -9,7 +9,7 @@
 
 
 print_graph :: (graph: [][]int, $with_layers:=false) {
-    Debug(false);
+    using Debug(false);
     N := graph.count;
     debugln("N = %", N);
     debugln(graph);
@@ -102,7 +102,7 @@ print_graph :: (graph: [][]int, $with_layers:=false) {
 }
 
 print_execution_graph_mermaid :: (graph: [][]int) {
-    Debug(false);
+    using Debug(false);
     exec_graph := execution_graph(graph);
     flattened := graph_flatten(exec_graph);
     exec_sorted_graph := graph_permute(graph_copy(graph), flattened);
@@ -176,7 +176,7 @@ graph_flatten :: (graph: [][]int) -> []int {
 
 
 topological_sort :: (dependency_graph: [][]int) -> []int {
-    Debug(false);
+    using Debug(false);
     first := 0;
     for dependency_graph if it.count == 0 { first = it_index; break; }
 
@@ -198,7 +198,7 @@ topological_sort :: (dependency_graph: [][]int) -> []int {
 
 #scope_file
 _topo_sort :: (graph: [][]int, index: int, order: *[..]int, visited: []bool) {
-    Debug(false);
+    using Debug(false);
 
     debugln("index %", index);
     debugln("order %", order.*);
@@ -216,7 +216,7 @@ _topo_sort :: (graph: [][]int, index: int, order: *[..]int, visited: []bool) {
 #scope_export
 
 execution_graph :: (dependency_graph: [][]int) -> [][]int {
-    Debug(true);
+    using Debug(true);
 
     copy := NewArray(dependency_graph.count, [..]int);
     for *copy {
@@ -319,7 +319,7 @@ execution_layers :: (execution_graph: [][]int) -> [][]int {
 
 
 circular_dependencies :: (graph: [][]int) -> [][]int {
-    Debug(true);
+    using Debug(true);
     N := graph.count;
     circles : [..][]int;
 
