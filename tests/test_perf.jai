@@ -1,5 +1,5 @@
 #import "Basic";
-#import,file "perf.jai";
+#import,file "../perf.jai";
 
 main :: () {
 	using Perf(true);

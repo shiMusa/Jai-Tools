@@ -1,5 +1,5 @@
 #import "Basic";
-#import,file "graph.jai";
+#import,file "../graph.jai";
 
 
 test_failures := 0;
