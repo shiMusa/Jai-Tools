@@ -1,9 +1,9 @@
 #import "Basic";
+#import "Sort";
 #import,file "debug.jai";
 #import,file "array.jai";
 #import,file "println.jai";
 #import,file "console.jai";
-#import,file "bitfield.jai";
 
 
 
@@ -215,66 +215,77 @@ _topo_sort :: (graph: [][]int, index: int, order: *[..]int, visited: []bool) {
 
 #scope_export
 
-execution_graph :: (dependency_graph: [][]int) -> [][]int {
-    using Debug(true);
+// Groups the nodes of a dependency graph into execution levels: level 0
+// contains all nodes without dependencies, and every other level contains
+// the nodes whose dependencies all lie in earlier levels. Nodes within one
+// level are independent of each other and can be executed in parallel.
+//
+// Uses Kahn's algorithm with indegree counters, which runs in O(N + E) time
+// and O(N + E) memory, where N is the number of nodes and E the number of
+// dependency edges.
+//
+// The input is assumed to be acyclic. If $test_for_cycles is true (the
+// default) and the graph does contain a cycle, the function reports the
+// circular dependencies and asserts. With $test_for_cycles = false no check
+// is performed, and nodes in or downstream of a cycle are silently omitted
+// from the result.
+//
+// The caller owns the returned arrays.
+execution_graph :: (dependency_graph: [][]int, $test_for_cycles := true) -> [][]int {
+    using Debug(false);
+    N := dependency_graph.count;
 
-    copy := NewArray(dependency_graph.count, [..]int);
-    for *copy {
-        it.* = resizable(array_copy(dependency_graph[it_index]));
+    // nodes within a level are ordered by descending index, matching the
+    // previous implementation, which scanned the nodes in reverse
+    by_index :: (a: int, b: int) -> s64 { return b - a; }
+
+    // indegree[v] = number of not-yet-resolved dependencies of v
+    indegree := NewArray(N, int);
+    defer array_free(indegree);
+    for deps, v: dependency_graph indegree[v] = deps.count;
+
+    // reverse edges: dependents[d] lists the nodes that depend on d,
+    // so resolving d decrements their indegree
+    dependents := NewArray(N, [..]int);
+    defer {
+        for *dependents array_free(it.*);
+        array_free(dependents);
+    }
+    for deps, v: dependency_graph {
+        for dep: deps array_add(*dependents[dep], v);
     }
 
-    collected := NewArray(dependency_graph.count, bool);
-    num_collected := 0;
+    res : [..][]int;
+    level : [..]int;
+    for v: 0..N-1 if indegree[v] == 0 array_add(*level, v);
+    num_collected := level.count;
 
-    res: [..][]int;
-
-    while num_collected < dependency_graph.count && res.count < dependency_graph.count {
-        debugln("level %, res = %", res.count, res);
-        debugln("copy %", copy);
-        debugln("collected %", collected);
-        level : [..]int;
-
-        for <i: 0..copy.count-1 {
-            if collected[i] {
-                debugln("already collected %", i);
-                continue;
-            }
-            debugln("i = %", i);
-
-            if copy[i].count == 0 {
-                debugln("no dependencies");
-                array_add(*level, i);
-
-                collected[i] = true;
-                num_collected += 1;
-            }
-        }
-
-        debugln("collected level %", level);
-
-        // circular dependencies
-        if level.count == 0 {
-
-
-        } else {
-            for *deps: copy {
-                n := deps.count;
-                for <i: 0..n-1 for coll: level {
-                    debugln("checking deps.*[%] = % against %", i, deps.*[i], coll);
-                    if deps.*[i] == coll {
-                        array_ordered_remove_by_index(deps, i);
-                        n -= 1;
-                        continue i;
-                    }
-                }
-            }
-        }
-
+    while level.count > 0 {
+        // keep the nodes within a level ordered by descending index
+        quick_sort(level, by_index);
         array_add(*res, level);
+
+        next_level : [..]int;
+        for v: level {
+            for w: dependents[v] {
+                indegree[w] -= 1;
+                if indegree[w] == 0 array_add(*next_level, w);
+            }
+        }
+        level = next_level;
+        num_collected += level.count;
     }
 
-    rres: [][]int = res;
-    return rres;
+    #if test_for_cycles {
+        // Kahn's algorithm stalls exactly when the graph contains a cycle
+        if num_collected < N {
+            circles := circular_dependencies(dependency_graph);
+            assert(false, "execution_graph: dependency graph contains circular dependencies: %", circles);
+        }
+    }
+
+    result : [][]int = res;
+    return result;
 }
 
 
@@ -318,30 +329,119 @@ execution_layers :: (execution_graph: [][]int) -> [][]int {
 
 
 
+// Returns the circular dependencies of a dependency graph: one slice of node
+// indices per group of nodes that depend on each other, directly or
+// transitively. A single node forms a circle only when it lists itself as a
+// dependency.
+//
+// Uses Tarjan's strongly connected components algorithm: a single
+// depth-first search that finds all strongly connected components in
+// O(N + E) time and O(N) additional memory, where N is the number of nodes
+// and E the number of dependency edges. The search is iterative (explicit
+// stacks instead of recursion), so arbitrarily deep graphs cannot overflow
+// the call stack.
+//
+// Reference: "Tarjan's strongly connected components algorithm", Wikipedia:
+// https://en.wikipedia.org/wiki/Tarjan%27s_strongly_connected_components_algorithm
+//
+// The caller owns the returned arrays.
 circular_dependencies :: (graph: [][]int) -> [][]int {
-    using Debug(true);
+    using Debug(false);
     N := graph.count;
     circles : [..][]int;
 
-    visited := NewArray(N, BitField_Heap(ABC=true));
-    for *visited it.* = bitfield_heap(N);
+    // DFS state; indices[v] == -1 means v has not been visited yet
+    indices  := NewArray(N, int);
+    lowlink  := NewArray(N, int);
+    on_stack := NewArray(N, bool);
     defer {
-        for *visited free(it.*);
-        array_free(visited);
+        array_free(indices);
+        array_free(lowlink);
+        array_free(on_stack);
     }
+    array_fill(indices, -1);
 
-    // set initial nodes
-    for 0..N-1 visited[it][it] = true;
-    debugln("visited: %", visited);
+    Frame :: struct {
+        node: int;
+        next_child: int; // index of the next dependency of `node` to visit
+        started: bool;    // whether `node` has been assigned a DFS index yet
+    }
+    call_stack : [..]Frame; // DFS call stack, replaces recursion
+    defer array_free(call_stack);
+    stack : [..]int;        // Tarjan's stack of nodes in the current component
+    defer array_free(stack);
 
-    alive := true;
-    while alive {
-        alive = false;
+    dfs_index := 0;
 
-        for deps: graph for node: deps {
-            // change = visited[node]
+    for root: 0..N-1 {
+        if indices[root] != -1 continue;
+
+        array_add(*call_stack, Frame.{node = root});
+
+        while call_stack.count > 0 {
+            frame := *call_stack[call_stack.count - 1];
+            v := frame.node;
+
+            if !frame.started {
+                frame.started = true;
+                indices[v] = dfs_index;
+                lowlink[v] = dfs_index;
+                dfs_index += 1;
+                array_add(*stack, v);
+                on_stack[v] = true;
+            }
+
+            if frame.next_child < graph[v].count {
+                w := graph[v][frame.next_child];
+                frame.next_child += 1;
+
+                if indices[w] == -1 {
+                    // visit w before continuing with v's remaining dependencies
+                    array_add(*call_stack, Frame.{node = w});
+                } else if on_stack[w] {
+                    lowlink[v] = min(lowlink[v], indices[w]);
+                }
+            } else {
+                // all dependencies of v are visited, so v is finished
+                pop(*call_stack);
+
+                if call_stack.count > 0 {
+                    parent := call_stack[call_stack.count - 1].node;
+                    lowlink[parent] = min(lowlink[parent], lowlink[v]);
+                }
+
+                if lowlink[v] == indices[v] {
+                    // v is the root of a strongly connected component;
+                    // everything above it on the stack belongs to the same circle
+                    circle : [..]int;
+                    while true {
+                        w := pop(*stack);
+                        on_stack[w] = false;
+                        array_add(*circle, w);
+                        if w == v break;
+                    }
+
+                    keep := circle.count > 1;
+                    if !keep {
+                        // a lone node only forms a circle when it depends on itself
+                        for dep: graph[v] {
+                            if dep == v {
+                                keep = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if keep {
+                        array_add(*circles, circle);
+                    } else {
+                        array_free(circle);
+                    }
+                }
+            }
         }
     }
 
-    return circles;
+    result : [][]int = circles;
+    return result;
 }

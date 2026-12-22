@@ -349,7 +349,7 @@ operator ~ :: (a: BitField_Heap($ABC)) -> BitField_Heap(ABC) {
 }
 
 operator [] :: (bf: BitField_Heap, index: int) -> bool {
-    #if bf.ABC assert(index < bf.bits.count, "Index % out of bounds %.", index, bf.N);
+    #if bf.ABC assert(index < bf.N, "Index % out of bounds %.", index, bf.N);
     bl, bi := calc_indices(cast(u32)index);
     return cast(bool)(bf.bits[bl] & (1 << bi));
 }
