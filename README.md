@@ -57,7 +57,7 @@ JaiTools :: #import, file "path/to/Jai-Tools/module.jai";
 
 | File | Description |
 |------|-------------|
-| [`parallel_for.jai`](parallel_for.jai) | Parallel iteration over arrays using thread groups. Variants: `parallel_for` (per-element), `parallel_for_chunked` (batch elements per work item), with optional shared `global` context. Also `parallel_for_init`/`parallel_for_raw`/`parallel_for_stop` for manual thread group management. |
+| [`parallel_for.jai`](parallel_for.jai) | Parallel iteration over arrays using thread groups. Variants: `parallel_for` (per-element), `parallel_for_chunked` (batch elements per work item), with optional shared `global` context. Also `parallel_for_init`/`parallel_for_raw`/`parallel_for_stop` for manual thread group management. Uses `Flat_Pool` for work-item allocation. |
 
 ---
 
@@ -71,6 +71,7 @@ The [`tests/`](tests/) folder contains test and demo files:
 | [`tests/test_min_max_heap.jai`](tests/test_min_max_heap.jai) | Demo/test for min-max heap push/pop operations. |
 | [`tests/test_pathfinding.jai`](tests/test_pathfinding.jai) | A* demo on a random 32x32 grid with obstacles, renders the path as ASCII. |
 | [`tests/test_perf.jai`](tests/test_perf.jai) | Minimal demo of the `Perf` profiling module. |
+| [`tests/test_parallel_for.jai`](tests/test_parallel_for.jai) | Comprehensive tests for all `parallel_for` variants (basic, indexed, global context, chunked, remainder handling, empty/single-element edge cases, raw API). |
 
 ## Experiments
 
